@@ -39,8 +39,14 @@ export function kindFromNote(note: string, amount: number, isBasePayer: boolean)
 
 // The week a note names ("week 6", "wk6", "mega week 6"), if any.
 export function weekFromNote(note: string) {
-  const m = /\b(?:week|wk)\s*(\d{1,2})\b/i.exec(note);
-  return m ? Number(m[1]) : null;
+  return weeksFromNote(note)[0] ?? null;
+}
+
+// Every week a note names, for one payment covering several ("Week 13 and 15 mega's",
+// "wks 12, 13 & 14"), in order and without repeats.
+export function weeksFromNote(note: string) {
+  const m = /\b(?:weeks?|wks?)\s*(\d{1,2}(?:\s*(?:,|&|\+|\/|and)\s*\d{1,2})*)\b/i.exec(note);
+  return m ? [...new Set(m[1].match(/\d{1,2}/g)!.map(Number))] : [];
 }
 
 // The portal week that was open when a payment was made: the first week not yet

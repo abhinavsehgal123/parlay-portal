@@ -71,3 +71,16 @@ test('re-up money without a logged replacement is flagged; a boost toward a logg
   // Seed: lost, paid to re-up, nothing logged. Griff: re-up logged and pending. Kith: paid before the logged replacement, which then lost.
   assert.deepEqual([...lib.weekMoney(board,'2026 Season',6,'Brooks').unloggedReups],['Seed']);
 });
+test('one payment naming several weeks is split across them, once only',async()=>{
+  const f=fixture();
+  assert.deepEqual([...f.lib.weeksFromNote('Week 13 and 15 mega’s')],[13,15]);
+  assert.deepEqual([...f.lib.weeksFromNote('wks 12, 13 & 14')],[12,13,14]);
+  assert.deepEqual([...f.lib.weeksFromNote('Mega week 7')],[7]);assert.deepEqual([...f.lib.weeksFromNote('Mega')],[]);
+  const jp={id:'4SX304048J924635W',type:'received',paidAt:'2026-10-17T10:45:31Z',from:'Brooks Baro',amount:20,note:'Week 5 and 6 mega’s'};
+  const r=await (await f.send([jp])).json();
+  assert.deepEqual(r.recorded.map(x=>[x.id,x.week,x.kind,x.amount]),[['4SX304048J924635W',5,'boost',10],['4SX304048J924635Ww6',6,'base',10]]);
+  assert.equal((await (await f.send([jp])).json()).recorded.length,0);
+  assert.equal(f.sql.prepare('SELECT sum(amount) n FROM payments').get().n,20);
+  const late=await (await f.send([{...jp,id:'LATE0000001',note:'Week 6 and 7 mega'}])).json();
+  assert.equal(late.skipped[0].reason,"note names week 7, which isn't open yet");
+});
