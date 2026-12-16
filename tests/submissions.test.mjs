@@ -93,4 +93,7 @@ test('admins see each recorded week\'s base payer; members do not',async()=>{con
   assert.equal((await (await f.call('GET')).json()).basePayers,undefined);
   f.admin();const b=(await (await f.call('GET')).json()).basePayers;
   assert.deepEqual(b.map(x=>`${x.week}:${x.member}`),['12:Griff','13:Jp','14:Seed','15:Jp']);
+  f.sql.exec(readFileSync(resolve(import.meta.dirname,'../corrections/2026-12-16-week-12-base-settled.sql'),'utf8'));
+  const after=(await (await f.call('GET')).json()).basePayers;
+  assert.equal(after.find(x=>x.week===12).settledNote,'Someone else handled the bet that week');assert.equal(after.find(x=>x.week===13).settledNote,undefined);
 });

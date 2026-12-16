@@ -66,10 +66,10 @@ export async function GET(request:Request) {
       // last week's lowest scorer in the league's Sleeper fantasy league.
       admin?db().prepare('SELECT id,season,week,member,kind,amount,note,paid_at AS paidAt,source FROM payments WHERE season=? ORDER BY paid_at').bind(s.season).all():Promise.resolve({results:[]}),
       admin?lowScorer(s.activeWeek-1):Promise.resolve(null),
-      admin?db().prepare('SELECT week,member,points FROM base_dues WHERE season=? ORDER BY week').bind(s.season).all<{week:number;member:string;points:number}>():Promise.resolve({results:[]}),
+      admin?db().prepare("SELECT week,member,points,CASE WHEN settled_at IS NULL THEN NULL ELSE settled_note END AS settledNote FROM base_dues WHERE season=? ORDER BY week").bind(s.season).all<{week:number;member:string;points:number;settledNote:string|null}>():Promise.resolve({results:[]}),
     ]);
     // Who owes each week's base: recorded weeks, plus this week from Sleeper if not recorded yet.
-    const basePayers=[...dues.results,...(low&&!dues.results.some(d=>d.week===s.activeWeek)?[{week:s.activeWeek,...low}]:[])];
+    const basePayers=[...dues.results.map(d=>({week:d.week,member:d.member,points:d.points,...(d.settledNote!==null?{settledNote:d.settledNote}:{})})),...(low&&!dues.results.some(d=>d.week===s.activeWeek)?[{week:s.activeWeek,...low}]:[])];
     const history=p.results.map(decode);
     kickSync();
     return Response.json({settings:{...s,submissionsOpen:Boolean(s.submissionsOpen)},isAdmin:admin,submissions:history.filter(x=>x.season===s.season&&x.week===s.activeWeek),historySubmissions:history,

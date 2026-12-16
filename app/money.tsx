@@ -17,7 +17,7 @@ export function WeekMoney({board,season,week,busy,onAdd,onRemove}:{board:Board;s
   const m=weekMoney(board,season,week,base?.member??null);
   const [adding,setAdding]=useState(false),[member,setMember]=useState(''),[kind,setKind]=useState<PaymentKind>('boost'),[amount,setAmount]=useState(''),[note,setNote]=useState('');
   return <div className="space-y-3 text-sm">
-    {base?<p className={m.basePaid?'':'font-semibold text-[var(--loss)]'}>{base.member} owes the {money(BASE_STAKE)} base (lowest in fantasy week {week-1}, {base.points.toFixed(2)} pts): {m.basePaid?'paid ✓':'not paid yet'}</p>
+    {base?<p className={m.basePaid||base.settledNote!==undefined?'':'font-semibold text-[var(--loss)]'}>{base.member} owes the {money(BASE_STAKE)} base (lowest in fantasy week {week-1}, {base.points.toFixed(2)} pts): {m.basePaid?'paid ✓':base.settledNote!==undefined?`settled ✓${base.settledNote?` (${base.settledNote})`:''}`:'not paid yet'}</p>
       :week===board.settings.activeWeek&&<p className="text-[var(--ink-2)]">Base payer: not available from Sleeper right now.</p>}
     {m.unloggedReups.map(member=><p key={member} className="font-semibold text-[var(--loss)]">{member} sent re-up money after their pick lost, but no new pick is logged. Replace their pick on the ticket.</p>)}
     <p>Collected <strong>{money(m.collected)}</strong> · deposited to FanDuel <strong>{money(m.deposited)}</strong></p>
@@ -39,12 +39,12 @@ export function WeekMoney({board,season,week,busy,onAdd,onRemove}:{board:Board;s
 // Bases still owed this season: each week's base payer with no money from them recorded
 // for that week. Shown to the commissioner so nothing owed is forgotten.
 export function OwedBases({board,season}:{board:Board;season:string}) {
-  const owed=(board.basePayers??[]).filter(b=>!weekMoney(board,season,b.week,b.member).basePaid);
+  const owed=(board.basePayers??[]).filter(b=>b.settledNote===undefined&&!weekMoney(board,season,b.week,b.member).basePaid);
   if(!owed.length)return null;
   const byMember=new Map<string,number[]>();for(const b of owed)byMember.set(b.member,[...(byMember.get(b.member)??[]),b.week]);
   return <div className="mb-4 rounded-lg border border-[var(--loss)] p-3 text-sm">
     <p className="font-semibold text-[var(--loss)]">Bases owed: {money(BASE_STAKE*owed.length)}</p>
     <ul className="mt-1 space-y-0.5">{[...byMember].map(([member,weeks])=><li key={member}><strong>{member}</strong> owes {money(BASE_STAKE*weeks.length)}, week{weeks.length>1?'s':''} {weeks.join(', ')}</li>)}</ul>
-    <p className="mt-1 text-xs text-[var(--ink-2)]">Lowest Sleeper scorer the week before. Clears when their payment for that week is recorded.</p>
+    <p className="mt-1 text-xs text-[var(--ink-2)]">Lowest Sleeper scorer the week before. Clears when their payment for that week is recorded, or when the week is marked settled.</p>
   </div>;
 }

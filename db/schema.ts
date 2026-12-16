@@ -83,6 +83,9 @@ export const baseDues = sqliteTable('base_dues', {
   points: real('points').notNull(),
   source: text('source').notNull(),
   recordedAt: text('recorded_at').notNull(),
+  // Set when the base was covered some other way than a payment to the commissioner.
+  settledAt: text('settled_at'),
+  settledNote: text('settled_note').notNull().default(''),
 }, (table) => [uniqueIndex('base_dues_season_week').on(table.season, table.week)]);
 
 export const missedSubmissions = sqliteTable('missed_submissions', {

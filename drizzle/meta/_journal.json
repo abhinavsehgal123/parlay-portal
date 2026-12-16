@@ -85,6 +85,13 @@
       "when": 1797396659962,
       "tag": "0012_base_dues",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797431345090,
+      "tag": "0013_base_dues_settled",
+      "breakpoints": true
     }
   ]
 }
