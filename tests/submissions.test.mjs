@@ -86,3 +86,11 @@ test('a feed pick sent without a start time takes it from the cached feed',async
   assert.equal((await f.call('POST',{...f.body,details:{...f.body.details,feedAt:'2026-09-25T12:00:00.000Z'}})).status,201);
   assert.equal(JSON.parse(f.sql.prepare('SELECT details FROM submissions').get().details).startTime,'20:20');
 });
+test('admins see each recorded week\'s base payer; members do not',async()=>{const f=fixture();
+  f.sql.exec(readFileSync(resolve(import.meta.dirname,'../corrections/2026-12-16-base-dues-weeks-12-15.sql'),'utf8'));
+  f.sql.exec(readFileSync(resolve(import.meta.dirname,'../corrections/2026-12-16-base-dues-weeks-12-15.sql'),'utf8'));
+  assert.equal(f.sql.prepare('SELECT count(*) n FROM base_dues').get().n,4);
+  assert.equal((await (await f.call('GET')).json()).basePayers,undefined);
+  f.admin();const b=(await (await f.call('GET')).json()).basePayers;
+  assert.deepEqual(b.map(x=>`${x.week}:${x.member}`),['12:Griff','13:Jp','14:Seed','15:Jp']);
+});

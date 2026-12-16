@@ -35,3 +35,16 @@ export function WeekMoney({board,season,week,busy,onAdd,onRemove}:{board:Board;s
       </form>}
   </div>;
 }
+
+// Bases still owed this season: each week's base payer with no money from them recorded
+// for that week. Shown to the commissioner so nothing owed is forgotten.
+export function OwedBases({board,season}:{board:Board;season:string}) {
+  const owed=(board.basePayers??[]).filter(b=>!weekMoney(board,season,b.week,b.member).basePaid);
+  if(!owed.length)return null;
+  const byMember=new Map<string,number[]>();for(const b of owed)byMember.set(b.member,[...(byMember.get(b.member)??[]),b.week]);
+  return <div className="mb-4 rounded-lg border border-[var(--loss)] p-3 text-sm">
+    <p className="font-semibold text-[var(--loss)]">Bases owed: {money(BASE_STAKE*owed.length)}</p>
+    <ul className="mt-1 space-y-0.5">{[...byMember].map(([member,weeks])=><li key={member}><strong>{member}</strong> owes {money(BASE_STAKE*weeks.length)}, week{weeks.length>1?'s':''} {weeks.join(', ')}</li>)}</ul>
+    <p className="mt-1 text-xs text-[var(--ink-2)]">Lowest Sleeper scorer the week before. Clears when their payment for that week is recorded.</p>
+  </div>;
+}

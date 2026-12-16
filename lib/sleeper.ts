@@ -1,3 +1,4 @@
+import { db } from './portal-db';
 import { SLEEPER_LEAGUE, sleeperNames } from './payments';
 
 // The league's lowest scorer in a Sleeper fantasy week, who pays the $10 base for the
@@ -26,4 +27,14 @@ export async function lowScorer(sleeperWeek: number): Promise<{ member: string; 
   const name = users.find(u => u.user_id === owner)?.display_name?.toLowerCase() ?? '';
   const member = sleeperNames[name];
   return member ? { member, points: low.points! } : null;
+}
+
+// Records who owes the base for a parlay week (the lowest scorer in the Sleeper week
+// before it), once its scores are final. A week already recorded is left as it is.
+export async function recordBaseDue(season: string, week: number, now = new Date().toISOString()) {
+  const low = await lowScorer(week - 1);
+  if (!low) return null;
+  await db().prepare(`INSERT INTO base_dues (id, season, week, member, points, source, recorded_at) VALUES (?, ?, ?, ?, ?, 'sleeper', ?) ON CONFLICT(season, week) DO NOTHING`)
+    .bind(`${season}|${week}`, season, week, low.member, low.points, now).run();
+  return low;
 }

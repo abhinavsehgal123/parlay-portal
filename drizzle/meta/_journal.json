@@ -78,6 +78,13 @@
       "when": 1792375835674,
       "tag": "0011_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797396659962,
+      "tag": "0012_base_dues",
+      "breakpoints": true
     }
   ]
 }

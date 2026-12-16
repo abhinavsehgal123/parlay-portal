@@ -1,5 +1,6 @@
 import { db } from './portal-db';
 import { members } from './portal';
+import { recordBaseDue } from './sleeper';
 
 // Weekly rollover for the Tuesday-morning schedule. Unlike the commissioner's
 // finalize in the Admin tab, it does not wait for every leg to be graded:
@@ -38,6 +39,8 @@ export async function autoFinalize(now = Date.now()): Promise<FinalizeSummary> {
       .bind(s.season, s.activeWeek, id, at),
   ]);
   if (!results[0].meta.changes) return { finalized: false, week: s.activeWeek, note: `Week ${s.activeWeek} changed or was already finalized; nothing done` };
+  // Note who owes the new week's base; Sleeper being unreachable doesn't stop the rollover.
+  try { await recordBaseDue(s.season, s.activeWeek + 1); } catch { /* recorded on a later run or by hand */ }
   return {
     finalized: true, week: s.activeWeek, nextWeek: s.activeWeek + 1, picks: picks.length,
     pending: picks.filter(p => p.status === 'Pending').length,

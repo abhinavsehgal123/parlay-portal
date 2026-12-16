@@ -74,6 +74,17 @@ export const payments = sqliteTable('payments', {
   createdAt: text('created_at').notNull(),
 });
 
+// Who owes each week's $10 base: the lowest scorer in the previous Sleeper fantasy week.
+export const baseDues = sqliteTable('base_dues', {
+  id: text('id').primaryKey(),
+  season: text('season').notNull(),
+  week: integer('week').notNull(),
+  member: text('member').notNull(),
+  points: real('points').notNull(),
+  source: text('source').notNull(),
+  recordedAt: text('recorded_at').notNull(),
+}, (table) => [uniqueIndex('base_dues_season_week').on(table.season, table.week)]);
+
 export const missedSubmissions = sqliteTable('missed_submissions', {
   id: text('id').primaryKey(),
   season: text('season').notNull(),

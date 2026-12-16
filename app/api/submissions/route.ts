@@ -49,7 +49,7 @@ export async function GET(request:Request) {
     const s=await settings(); if(!s)return fail('League settings are unavailable. Please retry.',503);
     const admin=isAdmin(request);
     const thisWeek=easternWeekStart(Date.now());
-    const [p,c,f,t,m,q,r,u,w,y,low]=await Promise.all([
+    const [p,c,f,t,m,q,r,u,w,y,low,dues]=await Promise.all([
       db().prepare(`SELECT ${pickColumns} FROM submissions ORDER BY season DESC,week DESC,created_at`).all(),
       db().prepare('SELECT id,submission_id AS submissionId,season,week,member,actor,action,before_json,after_json,reason,created_at AS createdAt FROM pick_changes ORDER BY created_at DESC').all(),
       db().prepare('SELECT season,week,pick_count AS pickCount,finalized_at AS finalizedAt FROM weekly_cycles ORDER BY season DESC,week DESC').all(),
@@ -66,11 +66,14 @@ export async function GET(request:Request) {
       // last week's lowest scorer in the league's Sleeper fantasy league.
       admin?db().prepare('SELECT id,season,week,member,kind,amount,note,paid_at AS paidAt,source FROM payments WHERE season=? ORDER BY paid_at').bind(s.season).all():Promise.resolve({results:[]}),
       admin?lowScorer(s.activeWeek-1):Promise.resolve(null),
+      admin?db().prepare('SELECT week,member,points FROM base_dues WHERE season=? ORDER BY week').bind(s.season).all<{week:number;member:string;points:number}>():Promise.resolve({results:[]}),
     ]);
+    // Who owes each week's base: recorded weeks, plus this week from Sleeper if not recorded yet.
+    const basePayers=[...dues.results,...(low&&!dues.results.some(d=>d.week===s.activeWeek)?[{week:s.activeWeek,...low}]:[])];
     const history=p.results.map(decode);
     kickSync();
     return Response.json({settings:{...s,submissionsOpen:Boolean(s.submissionsOpen)},isAdmin:admin,submissions:history.filter(x=>x.season===s.season&&x.week===s.activeWeek),historySubmissions:history,
-      changes:c.results.map(x=>({...x,before:JSON.parse(String(x.before_json)),after:JSON.parse(String(x.after_json)),before_json:undefined,after_json:undefined})),finalizations:f.results,tickets:t.results,missedSubmissions:m.results,recaps:w.results,...(admin?{payments:y.results,basePayers:low?[{week:s.activeWeek,...low}]:[]}:{}),
+      changes:c.results.map(x=>({...x,before:JSON.parse(String(x.before_json)),after:JSON.parse(String(x.after_json)),before_json:undefined,after_json:undefined})),finalizations:f.results,tickets:t.results,missedSubmissions:m.results,recaps:w.results,...(admin?{payments:y.results,basePayers}:{}),
       ...(admin?{results:r,credits:{remaining:u?.remaining??null,linesWeek:Number(u?.linesWeek??0),linesCap:ODDS_WEEKLY_CREDITS,scoresWeek:Number(u?.scoresWeek??0),scoresCap:RESULTS_WEEKLY_CREDITS},sync:{configured:Boolean(env.PORTAL_SHEET_WEBHOOK_URL&&env.PORTAL_SHEET_SECRET),pending:q.results.length,failed:q.results.filter(x=>Number(x.attempts)>0).length,items:q.results.map(x=>({id:x.id,attempts:x.attempts,error:x.error,member:JSON.parse(String(x.payload)).member||'Removed pick'}))}}:{})},{headers:{'Cache-Control':'no-store'}});
   }catch{console.error('portal_read_failed');return fail('The board could not load. Please retry; saved picks are unchanged.',503);}
 }
